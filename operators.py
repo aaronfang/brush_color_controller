@@ -55,11 +55,22 @@ def draw_value_display(self, context):
     # Debug info removed for clean console
     
     # Get current brush color for color swatch
+    # Note: UI framebuffer is sRGB. Blender will apply sRGB encoding on write.
+    # The brush color coming from UI is in sRGB. To avoid double-encoding,
+    # convert it to linear before passing to the shader.
+    def _srgb_to_linear(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    
     try:
         current_color = context.scene.tool_settings.unified_paint_settings.color
-        current_rgb = (current_color[0], current_color[1], current_color[2])
+        # Convert sRGB brush color to linear for correct UI framebuffer output
+        current_rgb = (
+            _srgb_to_linear(current_color[0]),
+            _srgb_to_linear(current_color[1]),
+            _srgb_to_linear(current_color[2])
+        )
     except:
-        current_rgb = (1.0, 1.0, 1.0)  # Fallback to white
+        current_rgb = (1.0, 1.0, 1.0)  # Fallback to white (already linear)
     
     # Prepare text to display
     text = ""
